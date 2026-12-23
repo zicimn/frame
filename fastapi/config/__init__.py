@@ -8,10 +8,8 @@ from .db import (
     get_db
 )
 
-from .pwd import CORS_ORIGINS
 
 __all__ = [
-    "CORS_ORIGINS",
     "AsyncSessionLocal",
     "Base",
     "async_engine",

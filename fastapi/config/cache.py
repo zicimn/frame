@@ -6,8 +6,6 @@ from typing import Any, Optional
 
 import redis.asyncio as redis
 
-from config.pwd import REDIS_DB, REDIS_HOST, REDIS_PASSWORD, REDIS_PORT
-
 logger = logging.getLogger(__name__)
 
 redis_client = redis.Redis(
