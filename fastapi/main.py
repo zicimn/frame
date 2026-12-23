@@ -1,14 +1,17 @@
 from fastapi import FastAPI,Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
+from fastapi.encoders import jsonable_encoder
+from fastapi.exceptions import RequestValidationError
 import contextlib
 import uvicorn
 import os
-
-from resp import info,AppError
+import logging
+from resp import info,fail_with
 from config import async_engine,Base
 
 
+logger = logging.getLogger("main")
 
 @contextlib.asynccontextmanager
 async def lifespan(app: FastAPI):
@@ -24,6 +27,18 @@ async def lifespan(app: FastAPI):
 
 app = FastAPI(lifespan=lifespan)
 
+@app.exception_handler(RequestValidationError)
+async def validation_exception_handler(
+    request: Request, exc: RequestValidationError
+) -> JSONResponse:
+    return fail_with(422, detail=jsonable_encoder(exc.errors()))
+
+
+@app.exception_handler(Exception)
+async def unhandled_exception_handler(request: Request, exc: Exception) -> JSONResponse:
+    logger.exception("未处理异常: %s %s", request.method, request.url.path)
+    return fail_with(500, detail="服务器内部错误")
+
 cors_origins_str = os.getenv("CORS_ORIGINS", "http://localhost:3000")
 cors_origins = [o.strip() for o in cors_origins_str.split(",") if o.strip()]
 app.add_middleware(
@@ -33,11 +48,6 @@ app.add_middleware(
     allow_methods=["*"],
     allow_headers=["*"],
 )
-
-@app.exception_handler(AppError)
-async def handle_app_error(request: Request, exc: AppError) -> JSONResponse:
-    return JSONResponse(status_code=exc.status_code, content={"detail": exc.msg})
-
 
 @app.get("/api/health")
 async def health():
